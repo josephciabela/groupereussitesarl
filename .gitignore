@@ -40,3 +40,14 @@ css/backup/
 # Ignorer Node modules si jamais tu utilises Node
 node_modules/
 
+
+# Refonte 12/2026
+# Cache des vidéos YouTube (créé automatiquement par le site)
+data/cache/
+data/actualites.backup.json
+# Ancienne fenêtre Actualités (remplacée, contient une clé d'API)
+actu-modal.php
+# Photos envoyées depuis l'admin
+assets/img/uploads/
+# Fichiers macOS
+__MACOSX/
