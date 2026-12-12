@@ -1,3 +1,22 @@
+# Ignore uploaded and generated media
+/assets/img/
+/assets/video/
+/assets/uploads/
+
+# Common image/video file types
+*.webp
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.mp4
+*.mov
+
+# Local environment files
+.env
+
+# OS files
+.DS_Store
 # Ignorer les images
 *.png
 *.jpg

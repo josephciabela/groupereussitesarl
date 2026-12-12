@@ -29,15 +29,14 @@ if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
     exit;
 }
 
-// Envoi email (pas d'enregistrement en base)
-$mail = envoyer_mail_contact($nom, $tel, $email, $message);
+// Enregistrement en base de données
+$saved = inserer_contact($nom, $tel, $email, $message);
 
 header('Content-Type: text/plain; charset=utf-8');
-if ($mail) {
-    // `validate.js` attend la chaîne exacte "OK"
+if ($saved) {
     echo 'OK';
     exit;
 } else {
-    echo 'Erreur lors de l\'envoi';
+    echo 'Erreur lors de l\'enregistrement';
     exit;
 }
