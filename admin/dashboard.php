@@ -72,18 +72,23 @@ if (!empty($connexion)) {
       <aside class="col-lg-3 admin-sidebar mb-4">
         <div class="card admin-card p-3">
           <h6 class="mb-2">Utilisateurs</h6>
-          <ul class="list-group mb-3">
-            <?php foreach ($users as $u): ?>
-              <li class="list-group-item d-flex justify-content-between align-items-center">
-                <span><?php echo htmlspecialchars($u['username']); ?></span>
-                <form method="post" action="save_users.php" onsubmit="return confirm('Supprimer cet utilisateur ?');">
-                  <input type="hidden" name="action" value="delete">
-                  <input type="hidden" name="username" value="<?php echo htmlspecialchars($u['username']); ?>">
-                  <button class="btn btn-sm btn-danger">Suppr.</button>
-                </form>
-              </li>
-            <?php endforeach; ?>
-          </ul>
+<ul class="list-group mb-3">
+  <?php if (!empty($users) && is_array($users)): ?>
+    <?php foreach ($users as $u): ?>
+      <li class="list-group-item d-flex justify-content-between align-items-center">
+        <span><?php echo htmlspecialchars($u['username']); ?></span>
+        <form method="post" action="save_users.php" onsubmit="return confirm('Supprimer cet utilisateur ?');">
+          <input type="hidden" name="action" value="delete">
+          <input type="hidden" name="username" value="<?php echo htmlspecialchars($u['username']); ?>">
+          <button class="btn btn-sm btn-danger">Suppr.</button>
+        </form>
+      </li>
+    <?php endforeach; ?>
+  <?php else: ?>
+    <li class="list-group-item">Aucun utilisateur trouvé.</li>
+  <?php endif; ?>
+</ul>
+
 
           <h6>Ajouter</h6>
           <form method="post" action="save_users.php" class="row g-2">
@@ -93,16 +98,23 @@ if (!empty($connexion)) {
             <div class="col-12"><button class="btn btn-success w-100">Ajouter</button></div>
           </form>
         </div>
-
-        <div class="card admin-card p-3 mt-4">
-          <h6 class="mb-3">GESTION DES PROJETS</h6>
+        
+                <div class="card admin-card p-3 mt-4">
+          <h6 class="mb-3">Gestion des Projets</h6>
           <p class="small text-muted mb-3">Ajouter, modifier ou supprimer les projets</p>
           <a href="add-project.php" class="btn btn-primary w-100">Gérer les projets</a>
         </div>
+
+        <div class="card admin-card p-3 mt-4">
+          <h6 class="mb-3">Actualités</h6>
+          <p class="small text-muted mb-3">Publier des articles avec photos (les vidéos YouTube s'ajoutent seules)</p>
+          <a href="actualites.php" class="btn btn-primary w-100">Gérer les actualités</a>
+        </div>
+
       </aside>
 
       <main class="col-lg-9 admin-main">
-        <div class="card admin-card p-3 mb-4">
+        <div class="card admin-card p-3 mb-4 d-none">
           <h5 class="mb-3">Éditeur Modal</h5>
           <form action="save_modal.php" method="post" enctype="multipart/form-data">
             <div class="row">
@@ -132,7 +144,7 @@ if (!empty($connexion)) {
           </form>
         </div>
 
-        <div class="card admin-card p-3">
+        <div class="card admin-card p-3 d-none">
           <h5 class="mb-3">Preview</h5>
           <div class="d-flex gap-4 flex-column flex-md-row">
             <div style="flex:1">

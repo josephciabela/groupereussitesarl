@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 
 <head>
   <meta charset="utf-8">
@@ -15,7 +15,7 @@
   <!-- Fonts -->
   <link href="https://fonts.googleapis.com" rel="preconnect">
   <link href="https://fonts.gstatic.com" rel="preconnect" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100;0,300;0,400;0,500;0,700;0,900;1,100;1,300;1,400;1,500;1,700;1,900&family=Lato:ital,wght@0,100;0,300;0,400;0,700;0,900;1,100;1,300;1,400;1,700;1,900&family=Ubuntu:ital,wght@0,300;0,400;0,500;0,700;1,300;1,400;1,500;1,700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..900&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <!-- Vendor CSS Files -->
   <link href="assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
@@ -26,6 +26,7 @@
 
   <!-- Main CSS File -->
   <link href="assets/css/main.css" rel="stylesheet">
+  <link href="assets/css/refonte.css" rel="stylesheet">
 
 </head>
 
@@ -60,7 +61,7 @@
                 </div>
                 <div class="card-content">
                   <h4>Visitez-nous</h4>
-                  <p>sise 45, camps unikin, mbanza-lemba, Kinshasa, RDC.</p>
+                  <p>Sise 45, camps UNIKIN, Mbanza-Lemba, Kinshasa, RDC.</p>
                 </div>
               </div>
 
@@ -79,7 +80,7 @@
                   <i class="bi bi-telephone-fill"></i>
                 </div>
                 <div class="card-content">
-                  <h4>Service Commercial</h4>
+                  <h4>Service commercial</h4>
                   <p>+243 817 078 999</p>
                 </div>
               </div>
@@ -90,7 +91,7 @@
                 </div>
                 <div class="card-content">
                   <h4>Heures de travail</h4>
-                  <p>Lundi-Samedi: 08hr - 16hr</p>
+                  <p>Lundi – samedi : 8 h – 16 h</p>
                 </div>
               </div>
             </div>
@@ -112,7 +113,7 @@
 
               <form action="forms/contact.php" method="post" class="php-email-form">
                 <div class="form-floating mb-3">
-                  <input type="text" class="form-control" id="nameInput" name="nom" placeholder="Nom Complet" required="">
+                  <input type="text" class="form-control" id="nameInput" name="nom" placeholder="Nom complet" required="">
                   <label for="nom">Nom complet</label>
                 </div>
 
@@ -123,12 +124,12 @@
 
 
                 <div class="form-floating mb-3">
-                  <input type="email" class="form-control" id="emailInput" name="email" placeholder="Email Address" required="">
+                  <input type="email" class="form-control" id="emailInput" name="email" placeholder="Adresse e-mail" required="">
                   <label for="email">E-mail</label>
                 </div>
 
                 <div class="form-floating mb-3">
-                  <textarea class="form-control" id="messageInput" name="message" rows="5" placeholder="Your Message" style="height: 150px" required=""></textarea>
+                  <textarea class="form-control" id="messageInput" name="message" rows="5" placeholder="Votre message" style="height: 150px" required=""></textarea>
                   <label for="message">Votre message</label>
                 </div>
 
@@ -176,6 +177,7 @@
 
   <!-- Main JS File -->
   <script src="assets/js/main.js"></script>
+  <script src="assets/js/refonte.js"></script>
 
 </body>
 

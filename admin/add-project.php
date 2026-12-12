@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/auth.php'; // accès réservé aux administrateurs connectés
 ini_set('display_errors', 1);
 error_reporting(E_ALL);
 
@@ -39,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                         if (move_uploaded_file($tmpName, $imagePath)) {
                             $stmtImg = $connexion->prepare(
-                                "INSERT INTO projects_images (project_id, image_path) VALUES (?, ?)"
+                                "INSERT INTO project_images (project_id, image_path) VALUES (?, ?)"
                             );
                             $stmtImg->execute([$projectId, $imageName]);
                         }
