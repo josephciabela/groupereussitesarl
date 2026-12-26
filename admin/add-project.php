@@ -1,222 +1,120 @@
 <?php
-require_once __DIR__ . '/auth.php'; // accès réservé aux administrateurs connectés
-ini_set('display_errors', 1);
-error_reporting(E_ALL);
-
-require_once __DIR__ . '/../config/config.php';
-$targetDir = __DIR__ . '/../assets/img/uploads/projects/';
-
+/** Projets : liste + ajout (refonte 12/2026) */
+require_once __DIR__ . '/lib.php';
+require_once GR_ROOT . '/config/config.php';
 /** @var PDO $connexion */
 
-// Message pour succès ou erreur
-$message = '';
-$messageType = '';
+$dirImg = GR_ROOT . '/assets/img/uploads/projects/';
 
-// Traitement du formulaire
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!gr_csrf_ok()) { gr_flash('Session expirée : rechargez la page.', 'error'); gr_redirect('add-project.php'); }
+    $f = fn($k) => trim((string) ($_POST[$k] ?? ''));
+    $status = $f('status') === 'acheve' ? 'acheve' : 'en_cours';
 
-    $category = $_POST['category'] ?? '';
-    $status = $_POST['status'] ?? '';
-    $title = $_POST['title'] ?? '';
-    $description = $_POST['description'] ?? '';
-    $location = $_POST['location'] ?? '';
-
-    if (isset($_FILES['cover_image']) && $_FILES['cover_image']['error'] === 0) {
-        $coverTmp = $_FILES['cover_image']['tmp_name'];
-        $coverName = uniqid() . '-' . basename($_FILES['cover_image']['name']);
-        $coverPath = $targetDir . $coverName;
-
-        if (move_uploaded_file($coverTmp, $coverPath)) {
-            $stmt = $connexion->prepare("INSERT INTO projects (category, status, title, description, location, cover_image, created_at) VALUES (?, ?, ?, ?, ?, ?, NOW())");
-            $stmt->execute([$category, $status, $title, $description, $location, $coverName]);
-            $projectId = $connexion->lastInsertId();
-
-            // IMAGES SUPPLÉMENTAIRES
-            if (isset($_FILES['images'])) {
-                foreach ($_FILES['images']['tmp_name'] as $index => $tmpName) {
-                    if (!empty($tmpName) && $_FILES['images']['error'][$index] === 0) {
-                        $imageName = uniqid() . '-' . basename($_FILES['images']['name'][$index]);
-                        $imagePath = $targetDir . $imageName;
-
-                        if (move_uploaded_file($tmpName, $imagePath)) {
-                            $stmtImg = $connexion->prepare(
-                                "INSERT INTO project_images (project_id, image_path) VALUES (?, ?)"
-                            );
-                            $stmtImg->execute([$projectId, $imageName]);
-                        }
-                    }
-                }
-            }
-
-            $message = "Projet ajouté avec succès !";
-            $messageType = "success";
-        } else {
-            $message = "Erreur : le dossier n'est pas accessible en écriture.";
-            $messageType = "error";
-        }
-    } else {
-        $message = "Veuillez choisir une image principale.";
-        $messageType = "error";
+    if ($f('title') === '' || $f('category') === '' || $f('description') === '') {
+        gr_flash('Remplissez le titre, la catégorie et la description.', 'error');
+        $_SESSION['gr_old'] = $_POST;
+        gr_redirect('add-project.php#ajout');
     }
+
+    [$saved, $refus] = gr_save_uploads($_FILES['photos'] ?? [], $dirImg);
+    if (!$saved) {
+        gr_flash($refus ? 'Photo(s) refusée(s) : uniquement JPG, PNG ou WEBP, 10 Mo max.' : 'Ajoutez au moins une photo (la première sert de couverture).', 'error');
+        $_SESSION['gr_old'] = $_POST;
+        gr_redirect('add-project.php#ajout');
+    }
+
+    $cover = array_shift($saved);
+    $stmt = $connexion->prepare('INSERT INTO projects (category, status, title, description, location, cover_image, created_at) VALUES (?, ?, ?, ?, ?, ?, NOW())');
+    $stmt->execute([$f('category'), $status, $f('title'), $f('description'), $f('location'), $cover]);
+    $id = (int) $connexion->lastInsertId();
+    $ins = $connexion->prepare('INSERT INTO project_images (project_id, image_path) VALUES (?, ?)');
+    foreach ($saved as $name) $ins->execute([$id, $name]);
+
+    gr_flash('Projet « ' . $f('title') . ' » ajouté avec ' . (count($saved) + 1) . ' photo(s).' . ($refus ? " $refus fichier(s) refusé(s)." : ''));
+    gr_redirect('add-project.php');
 }
 
-// Récupération des projets pour affichage
-$stmt = $connexion->prepare("SELECT * FROM projects ORDER BY created_at DESC");
-$stmt->execute();
-$projects = $stmt->fetchAll(PDO::FETCH_ASSOC);
+$projects = $connexion->query('SELECT p.*, (SELECT COUNT(*) FROM project_images i WHERE i.project_id = p.id) AS nb FROM projects p ORDER BY p.created_at DESC')->fetchAll(PDO::FETCH_ASSOC);
+$cats = array_values(array_unique(array_filter(array_merge(['Construction', 'Rénovation', 'Télécom', 'Décoration', 'BTP'], array_column($projects, 'category')))));
+$old = $_SESSION['gr_old'] ?? [];
+unset($_SESSION['gr_old']);
 
-// Gestion des messages de succès/erreur depuis URL
-$urlMessage = '';
-$urlMessageType = '';
-if (isset($_GET['success']) && $_GET['success'] === 'deleted') {
-    $urlMessage = 'Projet supprimé avec succès !';
-    $urlMessageType = 'success';
-} elseif (isset($_GET['error']) && $_GET['error'] === 'not_found') {
-    $urlMessage = 'Projet introuvable.';
-    $urlMessageType = 'error';
-} elseif (isset($_GET['error']) && $_GET['error'] === 'invalid') {
-    $urlMessage = 'ID du projet invalide.';
-    $urlMessageType = 'error';
-}
+gr_admin_head('Projets', 'projets');
 ?>
-
-<!DOCTYPE html>
-<html lang="fr">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ajouter un Projet</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
-    <link rel="stylesheet" href="../assets/css/main.css">
-</head>
-
-<body style="background: #f5f5f5;">
-
-<div class="add-project-wrapper">
-    <!-- MESSAGE GLOBAL (succès/erreur) -->
-    <?php if ($message || $urlMessage): ?>
-        <div style="grid-column: 1 / -1;">
-            <div class="add-project-message <?= $messageType ?: $urlMessageType ?>">
-                <?= htmlspecialchars($message ?: $urlMessage) ?>
+<div class="row g-4">
+  <div class="col-xl-7">
+    <div class="card">
+      <div class="p-3 pb-0 d-flex justify-content-between align-items-center">
+        <h2 class="card-h">Projets en ligne (<?= count($projects) ?>)</h2>
+        <a href="../projects.php" target="_blank" class="btn btn-sm btn-outline-secondary mb-3"><i class="bi bi-eye"></i> Voir la page</a>
+      </div>
+      <?php if (!$projects): ?><p class="help px-3">Aucun projet pour l'instant.</p><?php endif; ?>
+      <div class="rows">
+        <?php foreach ($projects as $p): ?>
+          <div class="row-item">
+            <img src="<?= h(PROJECTS_IMG . $p['cover_image']) ?>" alt="" onerror="this.style.visibility='hidden'">
+            <div>
+              <strong><?= h($p['title']) ?></strong>
+              <div class="d-flex flex-wrap gap-1 mt-1">
+                <span class="chip grey"><?= h($p['category']) ?></span>
+                <span class="chip <?= $p['status'] === 'acheve' ? 'done' : 'prog' ?>"><?= $p['status'] === 'acheve' ? 'Achevé' : 'En cours' ?></span>
+                <span class="help"><?= (int) $p['nb'] + 1 ?> photo(s)</span>
+              </div>
             </div>
+            <div class="acts">
+              <a href="edit-project.php?id=<?= (int) $p['id'] ?>" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i> Modifier / photos</a>
+              <form method="post" action="delete-project.php" data-confirm="Supprimer définitivement « <?= h($p['title']) ?> » et toutes ses photos ?">
+                <?= gr_csrf_field() ?><input type="hidden" name="id" value="<?= (int) $p['id'] ?>">
+                <button class="btn btn-sm btn-outline-danger" title="Supprimer"><i class="bi bi-trash"></i></button>
+              </form>
+            </div>
+          </div>
+        <?php endforeach; ?>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-5" id="ajout">
+    <div class="card p-3">
+      <h2 class="card-h">Ajouter un projet</h2>
+      <form method="post" enctype="multipart/form-data" class="vstack gap-3">
+        <?= gr_csrf_field() ?>
+        <div>
+          <label class="form-label" for="t">Titre du projet *</label>
+          <input id="t" name="title" class="form-control" required value="<?= h($old['title'] ?? '') ?>" placeholder="Ex. : Immeuble R+3 à Limete">
         </div>
-    <?php endif; ?>
-
-    <!-- FORMULAIRE D'AJOUT -->
-    <div class="add-project-card">
-        <h3>Ajouter un projet</h3>
-
-        <?php if ($message): ?>
-            <div class="add-project-message <?= $messageType ?>">
-                <?= htmlspecialchars($message) ?>
-            </div>
-        <?php endif; ?>
-
-        <form action="" method="POST" enctype="multipart/form-data">
-            <input type="text" id="category" name="category" placeholder="Ex: Rénovation, Construction..." required>
-
-            <label for="status">Statut *</label>
-            <select id="status" name="status" required>
-                <option value="">-- Choisir un statut --</option>
-                <option value="en_cours">En cours</option>
-                <option value="acheve">Achevé</option>
+        <div class="row g-2">
+          <div class="col-7">
+            <label class="form-label" for="c">Catégorie *</label>
+            <input id="c" name="category" class="form-control" list="cats" required value="<?= h($old['category'] ?? '') ?>" placeholder="Construction…">
+            <datalist id="cats"><?php foreach ($cats as $c): ?><option value="<?= h($c) ?>"><?php endforeach; ?></datalist>
+          </div>
+          <div class="col-5">
+            <label class="form-label" for="s">Statut *</label>
+            <select id="s" name="status" class="form-select">
+              <option value="en_cours" <?= ($old['status'] ?? '') === 'en_cours' ? 'selected' : '' ?>>En cours</option>
+              <option value="acheve" <?= ($old['status'] ?? '') === 'acheve' ? 'selected' : '' ?>>Achevé</option>
             </select>
-
-            <label for="title">Titre du projet *</label>
-            <input type="text" id="title" name="title" placeholder="Titre du projet" required>
-
-            <label for="description">Description *</label>
-            <textarea id="description" name="description" placeholder="Description détaillée du projet" required rows="5"></textarea>
-
-            <label for="location">Localisation</label>
-            <input type="text" id="location" name="location" placeholder="Lieu du projet">
-
-            <label for="cover_image">Image principale *</label>
-            <input type="file" id="cover_image" name="cover_image" accept="image/*" required>
-
-            <label for="images">Images supplémentaires (max 7)</label>
-            <div id="images-container">
-                <input type="file" name="images[]" accept="image/*">
-            </div>
-            <button type="button" onclick="addImageField()">+ Ajouter une image</button>
-
-            <button type="submit">Ajouter le projet</button>
-        </form>
-    </div>
-
-    <!-- LISTE DES PROJETS -->
-    <div class="add-project-card">
-        <h3>Projets existants</h3>
-
-        <div class="projects-list-section">
-            <?php if (empty($projects)): ?>
-                <div class="projects-list-empty">Aucun projet enregistré</div>
-            <?php else: ?>
-                <div class="projects-table-wrapper">
-                    <table class="projects-table">
-                        <thead>
-                            <tr>
-                                <th>Nom du projet</th>
-                                <th>Catégorie</th>
-                                <th>Statut</th>
-                                <th>Localisation</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($projects as $p): ?>
-                                <tr>
-                                    <td class="project-title-col">
-                                        <strong><?= htmlspecialchars($p['title']) ?></strong>
-                                    </td>
-                                    <td>
-                                        <span class="project-list-badge category"><?= htmlspecialchars($p['category']) ?></span>
-                                    </td>
-                                    <td>
-                                        <span class="project-list-badge status <?= $p['status'] === 'acheve' ? 'completed' : 'ongoing' ?>">
-                                            <?= $p['status'] === 'acheve' ? 'Achevé' : 'En cours' ?>
-                                        </span>
-                                    </td>
-                                    <td>
-                                        <?= htmlspecialchars($p['location'] ?: 'Non spécifiée') ?>
-                                    </td>
-                                    <td class="actions-col">
-                                        <a href="edit-project.php?id=<?= $p['id'] ?>" class="btn-action edit-btn" title="Modifier">
-                                            <i class="bi bi-pencil"></i>
-                                        </a>
-                                        <a href="delete-project.php?id=<?= $p['id'] ?>" class="btn-action delete-btn" title="Supprimer" onclick="return confirm('Êtes-vous sûr de vouloir supprimer ce projet ? Cette action est irréversible.');">
-                                            <i class="bi bi-trash"></i>
-                                        </a>
-                                    </td>
-                                </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
-            <?php endif; ?>
+          </div>
         </div>
+        <div>
+          <label class="form-label" for="l">Localisation</label>
+          <input id="l" name="location" class="form-control" value="<?= h($old['location'] ?? '') ?>" placeholder="Adresse, commune, ville">
+        </div>
+        <div>
+          <label class="form-label" for="d">Description *</label>
+          <textarea id="d" name="description" class="form-control" rows="5" required><?= h($old['description'] ?? '') ?></textarea>
+        </div>
+        <div>
+          <label class="form-label" for="ph">Photos * (plusieurs à la fois possible)</label>
+          <input id="ph" type="file" name="photos[]" class="form-control" accept="image/jpeg,image/png,image/webp" multiple required data-preview="prev">
+          <div class="preview" id="prev"></div>
+          <div class="help mt-1">La première photo sert de couverture (modifiable ensuite). JPG, PNG ou WEBP, 10 Mo max chacune.</div>
+        </div>
+        <button class="btn btn-brand"><i class="bi bi-plus-lg"></i> Ajouter le projet</button>
+      </form>
     </div>
+  </div>
 </div>
-
-<script>
-    function addImageField() {
-        const container = document.getElementById('images-container');
-        if (container.children.length >= 7) {
-            alert("Maximum 7 images");
-            return;
-        }
-        const input = document.createElement('input');
-        input.type = 'file';
-        input.name = 'images[]';
-        input.accept = 'image/*';
-        input.style.marginBottom = '15px';
-        container.appendChild(input);
-    }
-</script>
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-
-</html>
+<?php gr_admin_foot();

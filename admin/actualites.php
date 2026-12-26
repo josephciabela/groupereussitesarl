@@ -5,11 +5,7 @@
  * Les photos envoyées vont dans assets/img/uploads/actualites/
  * Les vidéos YouTube s'ajoutent toutes seules (chaîne @groupereussitesarl).
  */
-session_start();
-if (!isset($_SESSION['admin_logged']) || $_SESSION['admin_logged'] !== true) {
-    header('Location: login.php');
-    exit;
-}
+require_once __DIR__ . '/lib.php';
 
 require_once __DIR__ . '/../includes/actualites-lib.php';
 
@@ -149,42 +145,21 @@ $isNew = isset($_GET['new']);
 $form = $edit ?: ($isNew ? ['date' => date('Y-m-d'), 'published' => true] : null);
 $cats = array_values(array_unique(array_merge(['Réalisation', 'Chantier', 'Conception', 'Matériaux', 'Services', 'Télécom', 'Événement'], array_column($pubs, 'category'))));
 
-function h($s) { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); }
 function img_src($p) { return preg_match('#^https?://#', $p) ? $p : '../' . ltrim($p, '/'); }
 ?>
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Actualités | Admin Groupe Reussite</title>
-  <link href="../assets/img/favicon.jpg" rel="icon">
-  <link href="../assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
-  <link href="../assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
-  <style>
-    body { background: #f4f4f2; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #24170f; }
-    .wrap { max-width: 1100px; margin: 0 auto; padding: 28px 16px 60px; }
-    h1 { font-weight: 800; color: #370909; font-size: 30px; }
-    .card { border: 1px solid #e4ded6; border-radius: 14px; }
-    .pub { display: grid; grid-template-columns: 96px 1fr auto; gap: 16px; align-items: center; padding: 12px; border-bottom: 1px solid #eee; }
-    .pub:last-child { border-bottom: 0; }
-    .pub img, .pub .noimg { width: 96px; height: 66px; object-fit: cover; border-radius: 8px; background: #370909; }
-    .badge-cat { background: #f2c94c; color: #370909; }
-    .btn-brand { background: #370909; color: #fff; border: 0; }
-    .btn-brand:hover { background: #5c2c04; color: #fff; }
-    .imgrow { display: grid; grid-template-columns: 90px 1fr auto; gap: 12px; align-items: center; padding: 8px; border: 1px solid #eee; border-radius: 10px; margin-bottom: 8px; background: #fff; }
-    .imgrow img { width: 90px; height: 60px; object-fit: cover; border-radius: 6px; }
-    .help { font-size: 13px; color: #6b5f57; }
-    @media (max-width: 600px) { .pub { grid-template-columns: 70px 1fr; } .pub img, .pub .noimg { width: 70px; height: 50px; } .pub .actions { grid-column: 1 / -1; } }
-  </style>
-</head>
-<body>
-<?php include __DIR__ . '/header.php'; ?>
-
-<div class="wrap">
+<?php gr_admin_head('Actualités', 'actualites'); ?>
+<style>
+  .pub { display: grid; grid-template-columns: 96px 1fr auto; gap: 16px; align-items: center; padding: 12px; border-bottom: 1px solid #eee; }
+  .pub:last-child { border-bottom: 0; }
+  .pub img, .pub .noimg { width: 96px; height: 66px; object-fit: cover; border-radius: 8px; background: #370909; }
+  .badge-cat { background: #f2c94c; color: #370909; }
+  .imgrow { display: grid; grid-template-columns: 90px 1fr auto; gap: 12px; align-items: center; padding: 8px; border: 1px solid #eee; border-radius: 10px; margin-bottom: 8px; background: #fff; }
+  .imgrow img { width: 90px; height: 60px; object-fit: cover; border-radius: 6px; }
+  @media (max-width: 600px) { .pub { grid-template-columns: 70px 1fr; } .pub img, .pub .noimg { width: 70px; height: 50px; } .pub .actions { grid-column: 1 / -1; } }
+</style>
+<div>
   <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
     <div>
-      <h1 class="mb-1">Actualités</h1>
       <p class="help mb-0">Les publications s'affichent sur l'accueil et sur la page <a href="../actualites.php" target="_blank">Actualités</a>, avec les vidéos de la chaîne YouTube.</p>
     </div>
     <div class="d-flex gap-2">
@@ -306,5 +281,4 @@ function img_src($p) { return preg_match('#^https?://#', $p) ? $p : '../' . ltri
     <?php endforeach; ?>
   </div>
 </div>
-</body>
-</html>
+<?php gr_admin_foot();

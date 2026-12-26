@@ -165,17 +165,22 @@
     // a) Galerie "Nos conceptions" (Swiper en boucle : on retrouve les images uniques)
     var maq = $('.swiper-container');
     if (maq) {
-      var unique = [];
+      var unique = [], caps = {};
       $$('.swiper-slide', maq).forEach(function (s) {
         if (s.classList.contains('swiper-slide-duplicate')) return;
         var img = $('img', s);
-        if (img && unique.indexOf(img.getAttribute('src')) === -1) unique.push(img.getAttribute('src'));
+        if (img && unique.indexOf(img.getAttribute('src')) === -1) {
+          unique.push(img.getAttribute('src'));
+          caps[img.getAttribute('src')] = img.getAttribute('data-caption') || '';
+        }
       });
       maq.addEventListener('click', function (e) {
         var img = e.target.closest('.swiper-slide img');
         if (!img) return;
         var i = unique.indexOf(img.getAttribute('src'));
-        lightbox(unique.map(function (src, k) { return { href: src, caption: 'Conception ' + (k + 1) + ' sur ' + unique.length }; }), Math.max(i, 0));
+        lightbox(unique.map(function (src, k) {
+          return { href: src, caption: caps[src] || ('Réalisation ' + (k + 1) + ' sur ' + unique.length) };
+        }), Math.max(i, 0));
       });
       $$('.swiper-slide img', maq).forEach(function (img) { img.setAttribute('title', 'Cliquer pour agrandir'); });
     }

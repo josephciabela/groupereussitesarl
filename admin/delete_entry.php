@@ -1,39 +1,19 @@
 <?php
-session_start();
-require_once __DIR__ . '/../config/config.php';
-require_once __DIR__ . '/../functions.php';
+/** Suppression d'un message de contact ou d'un questionnaire (depuis le tableau de bord) */
+require_once __DIR__ . '/lib.php';
+require_once GR_ROOT . '/config/config.php';
+/** @var PDO $connexion */
 
-if (!isset($_SESSION['admin_logged']) || $_SESSION['admin_logged'] !== true) {
-    header('Location: login.php');
-    exit;
-}
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !gr_csrf_ok()) gr_redirect('dashboard.php');
 
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    header('Location: dashboard.php');
-    exit;
-}
-
-$type = isset($_POST['type']) ? $_POST['type'] : '';
-$id = isset($_POST['id']) ? intval($_POST['id']) : 0;
-
-if ($id <= 0) {
-    header('Location: dashboard.php?msg=invalid');
-    exit;
-}
-
+$type = $_POST['type'] ?? '';
+$id = (int) ($_POST['id'] ?? 0);
 try {
-    if ($type === 'message') {
-        $stmt = $connexion->prepare('DELETE FROM contact_messages WHERE id = :id');
-        $stmt->execute([':id' => $id]);
-    } elseif ($type === 'questionnaire') {
-        $stmt = $connexion->prepare('DELETE FROM questionnaire_submissions WHERE id = :id');
-        $stmt->execute([':id' => $id]);
-    }
+    if ($id > 0 && $type === 'message') $connexion->prepare('DELETE FROM contact_messages WHERE id = ?')->execute([$id]);
+    if ($id > 0 && $type === 'questionnaire') $connexion->prepare('DELETE FROM questionnaire_submissions WHERE id = ?')->execute([$id]);
+    gr_flash('Suppression effectuée.');
 } catch (Exception $e) {
-    error_log('delete_entry error: ' . $e->getMessage());
-    header('Location: dashboard.php?msg=error');
-    exit;
+    error_log('delete_entry : ' . $e->getMessage());
+    gr_flash('Erreur lors de la suppression.', 'error');
 }
-
-header('Location: dashboard.php?msg=deleted');
-exit;
+gr_redirect('dashboard.php' . ($type === 'questionnaire' ? '#questionnaires' : '#messages'));

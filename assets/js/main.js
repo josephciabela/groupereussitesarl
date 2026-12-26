@@ -284,7 +284,7 @@ if (typeof Swiper !== 'undefined' && document.querySelector('.swiper-container')
     centeredSlides: true,
     slidesPerView: 1.35,    // téléphone : 1 image + un aperçu des voisines
     spaceBetween: 14,
-    loop: true,             // loop infini
+    loop: document.querySelectorAll('.swiper-container .swiper-slide').length > 5, // boucle s'il y a assez de photos
     coverflowEffect: {
       rotate: 0,
       stretch: 20,
