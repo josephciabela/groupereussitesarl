@@ -1,95 +1,85 @@
 <?php
-session_start();
+define('GR_ADMIN_PUBLIC', 1);
+require_once __DIR__ . '/lib.php';
 
-// Read admin users from JSON file
-$usersFile = __DIR__ . '/../data/admin_users.json';
-$users = [];
-if (file_exists($usersFile)) {
-  $raw = file_get_contents($usersFile);
-  $json = json_decode($raw, true);
-  if (is_array($json)) $users = $json;
-}
+if (!empty($_SESSION['admin_logged']) && $_SESSION['admin_logged'] === true) gr_redirect('dashboard.php');
 
-if (isset($_SESSION['admin_logged']) && $_SESSION['admin_logged'] === true) {
-  header('Location: dashboard.php');
-  exit;
-}
+// Freine les essais répétés : 5 erreurs => 1 minute d'attente
+$_SESSION['gr_fails'] = $_SESSION['gr_fails'] ?? 0;
+$_SESSION['gr_wait'] = $_SESSION['gr_wait'] ?? 0;
 
 $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-  $u = trim($_POST['username'] ?? '');
-  $p = $_POST['password'] ?? '';
-  $found = false;
-  foreach ($users as $usr) {
-    if ($usr['username'] === $u) {
-      // support plaintext passwords stored in file
-      if (isset($usr['password']) && $usr['password'] === $p) {
-        $found = true;
-        break;
-      }
-      // support hashed password
-      if (isset($usr['password']) && password_verify($p, $usr['password'])) {
-        $found = true;
-        break;
-      }
+    if (time() < $_SESSION['gr_wait']) {
+        $error = 'Trop de tentatives. Réessayez dans une minute.';
+    } else {
+        $u = trim($_POST['username'] ?? '');
+        $p = (string) ($_POST['password'] ?? '');
+        $users = gr_users();
+        $ok = false;
+        foreach ($users as $i => $usr) {
+            if (strcasecmp((string) ($usr['username'] ?? ''), $u) === 0 && gr_password_ok($usr, $p)) {
+                $ok = true;
+                // Ancien mot de passe stocké en clair : on le chiffre au passage
+                if (password_needs_rehash((string) $usr['password'], PASSWORD_DEFAULT)) {
+                    $users[$i]['password'] = password_hash($p, PASSWORD_DEFAULT);
+                    gr_users_save($users);
+                }
+                $users[$i]['last_login'] = date('Y-m-d H:i');
+                gr_users_save($users);
+                session_regenerate_id(true);
+                $_SESSION['admin_logged'] = true;
+                $_SESSION['admin_user'] = $usr['username'];
+                $_SESSION['gr_fails'] = 0;
+                gr_redirect('dashboard.php');
+            }
+        }
+        if (!$ok) {
+            $_SESSION['gr_fails']++;
+            if ($_SESSION['gr_fails'] >= 5) { $_SESSION['gr_wait'] = time() + 60; $_SESSION['gr_fails'] = 0; }
+            $error = "Nom d'utilisateur ou mot de passe incorrect.";
+        }
     }
-  }
-  if ($found) {
-    $_SESSION['admin_logged'] = true;
-    header('Location: dashboard.php');
-    exit;
-  } else {
-    $error = 'Identifiants invalides';
-  }
 }
 ?>
-<!doctype html>
-<html>
+<!DOCTYPE html>
+<html lang="fr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Admin Login</title>
+  <meta name="robots" content="noindex, nofollow">
+  <title>Connexion | Admin Groupe Reussite</title>
+  <link href="../assets/img/favicon.jpg" rel="icon">
   <link href="../assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
-  <link href="../assets/css/main.css" rel="stylesheet">
-  <style>
-    body{display:flex;align-items:center;justify-content:center;height:100vh;background:var(--background-color)}
-    .admin-login-brand{display:flex;align-items:center;gap:12px;margin-bottom:12px}
-    .admin-login-brand img{height:48px;border-radius:6px}
-    .login-sub {color:var(--heading-color);opacity:0.9}
-  </style>
+  <link href="../assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="admin.css" rel="stylesheet">
 </head>
 <body>
-
-  <div class="d-flex align-items-center justify-content-center" style="min-height:70vh;">
-    <div class="card p-4 admin-card admin-animated" style="width:420px">
-      <div class="admin-login-brand">
-        <img src="../assets/img/favicon.jpg" alt="logo">
+  <div class="login-wrap">
+    <div class="login-card">
+      <div class="d-flex align-items-center gap-3 mb-4">
+        <img src="../assets/img/favicon.jpg" alt="" style="width:52px;height:52px;border-radius:10px;object-fit:cover">
         <div>
-          <h4 class="mb-0">Espace Admin</h4>
-          <div class="login-sub">Groupe Reussite SARL</div>
+          <h1>Espace admin</h1>
+          <div class="help">Groupe Reussite SARL</div>
         </div>
       </div>
 
-      <?php if ($error): ?><div class="alert alert-danger"><?php echo htmlspecialchars($error);?></div><?php endif; ?>
+      <?php if ($error): ?><div class="alert alert-danger py-2"><?= h($error) ?></div><?php endif; ?>
 
-      <form method="post" class="mt-2">
+      <form method="post" autocomplete="on">
         <div class="mb-3">
-          <label class="form-label small text-muted">Nom d'utilisateur</label>
-          <input name="username" class="form-control admin-form-input" placeholder="Nom d'utilisateur" required>
+          <label class="form-label" for="u">Nom d'utilisateur</label>
+          <input id="u" name="username" class="form-control form-control-lg" autocomplete="username" required autofocus value="<?= h($_POST['username'] ?? '') ?>">
         </div>
-        <div class="mb-3">
-          <label class="form-label small text-muted">Mot de passe</label>
-          <input name="password" type="password" class="form-control admin-form-input" placeholder="Mot de passe" required>
+        <div class="mb-4">
+          <label class="form-label" for="p">Mot de passe</label>
+          <input id="p" name="password" type="password" class="form-control form-control-lg" autocomplete="current-password" required>
         </div>
-        <div class="d-flex justify-content-between align-items-center">
-          <button class="btn btn-primary">Se connecter</button>
-          <a href="../" class="btn btn-link">Retour au site</a>
-        </div>
+        <button class="btn btn-brand btn-lg w-100">Se connecter</button>
       </form>
-
-      <div class="mt-3 text-muted small">Seul l'administrateur a accès à cette zone.</div>
+      <div class="text-center mt-3"><a href="../" class="help">Retour au site</a></div>
     </div>
   </div>
-
 </body>
 </html>

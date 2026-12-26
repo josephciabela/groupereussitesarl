@@ -363,36 +363,29 @@
 
         </section><!-- /Testimonials Section -->
 
-        <!-- Maquette Slider Container -->
-        <section class="gr-maquettes">
+        <!-- Galerie « Nos réalisations » : photos gérées depuis l'admin (admin/realisations.php) -->
+        <?php
+        require_once __DIR__ . '/includes/realisations-lib.php';
+        $gr_real = gr_realisations();
+        if ($gr_real):
+        ?>
+        <section class="gr-maquettes" id="realisations">
           <div class="section-title text-center mb-4">
-            <h2>Nos Conceptions</h2>
-            <p>Nos maquettes 3D : touchez une image pour l'afficher en grand.</p>
+            <h2>Nos Réalisations</h2>
           </div>
           <div class="swiper-container">
             <div class="swiper-wrapper">
-              <div class="swiper-slide"><img src="assets/img/maquettes/Maquette1.webp" alt="Conception architecturale 1" loading="lazy"></div>
-              <div class="swiper-slide"><img src="assets/img/maquettes/Maquette2.jpeg" alt="Conception architecturale 2" loading="lazy"></div>
-              <div class="swiper-slide"><img src="assets/img/maquettes/Maquette3.jpeg" alt="Conception architecturale 3" loading="lazy"></div>
-              <div class="swiper-slide"><img src="assets/img/maquettes/Maquette4.jpeg" alt="Conception architecturale 4" loading="lazy"></div>
-              <div class="swiper-slide"><img src="assets/img/maquettes/Maquette5.jpeg" alt="Conception architecturale 5" loading="lazy"></div>
-              <div class="swiper-slide"><img src="assets/img/maquettes/Maquette6.jpeg" alt="Conception architecturale 6" loading="lazy"></div>
-              <div class="swiper-slide"><img src="assets/img/maquettes/Maquette7.jpeg" alt="Conception architecturale 7" loading="lazy"></div>
-              <div class="swiper-slide"><img src="assets/img/maquettes/Maquette8.jpeg" alt="Conception architecturale 8" loading="lazy"></div>
-              <div class="swiper-slide"><img src="assets/img/maquettes/Maquette9.jpeg" alt="Conception architecturale 9" loading="lazy"></div>
-              <div class="swiper-slide"><img src="assets/img/maquettes/Maquette10.jpeg" alt="Conception architecturale 10" loading="lazy"></div>
-              <div class="swiper-slide"><img src="assets/img/maquettes/Maquette11.jpeg" alt="Conception architecturale 11" loading="lazy"></div>
-              <div class="swiper-slide"><img src="assets/img/maquettes/Maquette12.jpeg" alt="Conception architecturale 12" loading="lazy"></div>
-              <div class="swiper-slide"><img src="assets/img/maquettes/Maquette13.jpeg" alt="Conception architecturale 13" loading="lazy"></div>
-              <div class="swiper-slide"><img src="assets/img/maquettes/Maquette14.jpeg" alt="Conception architecturale 14" loading="lazy"></div>
-              <div class="swiper-slide"><img src="assets/img/maquettes/Maquette15.jpeg" alt="Conception architecturale 15" loading="lazy"></div>
+              <?php foreach ($gr_real as $k => $r): ?>
+              <div class="swiper-slide"><img src="<?= htmlspecialchars($r['src'], ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($r['caption'] !== '' ? $r['caption'] : 'Réalisation ' . ($k + 1), ENT_QUOTES, 'UTF-8') ?>" data-caption="<?= htmlspecialchars($r['caption'] ?? '', ENT_QUOTES, 'UTF-8') ?>" loading="lazy"></div>
+              <?php endforeach; ?>
             </div>
 
             <!-- Pagination -->
             <div class="swiper-pagination"></div>
           </div>
 
-        </section><!-- End Maquette-->
+        </section><!-- End Réalisations-->
+        <?php endif; ?>
 
             <!-- Portfolio - Projects Section -->
     <section id="projects" class="projects section">

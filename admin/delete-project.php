@@ -1,59 +1,30 @@
 <?php
-require_once __DIR__ . '/auth.php'; // accès réservé aux administrateurs connectés
-ini_set('display_errors', 1);
-error_reporting(E_ALL);
-
-require_once __DIR__ . '/../config/config.php';
-
+/** Projets : suppression d'un projet et de ses photos (formulaire POST protégé) */
+require_once __DIR__ . '/lib.php';
+require_once GR_ROOT . '/config/config.php';
 /** @var PDO $connexion */
 
-$projectId = $_GET['id'] ?? null;
-
-if (!$projectId) {
-    header('Location: add-project.php?error=invalid');
-    exit;
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !gr_csrf_ok()) {
+    gr_flash('Suppression refusée : utilisez le bouton de la liste des projets.', 'error');
+    gr_redirect('add-project.php');
 }
 
-// Vérifier que le projet existe
-$stmt = $connexion->prepare("SELECT * FROM projects WHERE id = ?");
-$stmt->execute([$projectId]);
+$id = (int) ($_POST['id'] ?? 0);
+$stmt = $connexion->prepare('SELECT * FROM projects WHERE id = ?');
+$stmt->execute([$id]);
 $project = $stmt->fetch(PDO::FETCH_ASSOC);
+if (!$project) { gr_flash('Projet introuvable.', 'error'); gr_redirect('add-project.php'); }
 
-if (!$project) {
-    header('Location: add-project.php?error=not_found');
-    exit;
+$dir = GR_ROOT . '/assets/img/uploads/projects/';
+$imgs = $connexion->prepare('SELECT image_path FROM project_images WHERE project_id = ?');
+$imgs->execute([$id]);
+$files = array_merge([$project['cover_image']], array_column($imgs->fetchAll(PDO::FETCH_ASSOC), 'image_path'));
+foreach ($files as $f) {
+    $p = $dir . basename((string) $f);
+    if ($f && is_file($p)) @unlink($p);
 }
+$connexion->prepare('DELETE FROM project_images WHERE project_id = ?')->execute([$id]);
+$connexion->prepare('DELETE FROM projects WHERE id = ?')->execute([$id]);
 
-// Supprimer les images associées du serveur
-$imgStmt = $connexion->prepare("SELECT image_path FROM project_images WHERE project_id = ?");
-$imgStmt->execute([$projectId]);
-$images = $imgStmt->fetchAll(PDO::FETCH_ASSOC);
-
-$targetDir = __DIR__ . '/../assets/img/uploads/projects/';
-
-// Supprimer l'image de couverture
-$coverImagePath = $targetDir . $project['cover_image'];
-if (file_exists($coverImagePath)) {
-    unlink($coverImagePath);
-}
-
-// Supprimer les images supplémentaires
-foreach ($images as $img) {
-    $imagePath = $targetDir . $img['image_path'];
-    if (file_exists($imagePath)) {
-        unlink($imagePath);
-    }
-}
-
-// Supprimer les enregistrements d'images de la base de données
-$deleteImgStmt = $connexion->prepare("DELETE FROM project_images WHERE project_id = ?");
-$deleteImgStmt->execute([$projectId]);
-
-// Supprimer le projet de la base de données
-$deleteStmt = $connexion->prepare("DELETE FROM projects WHERE id = ?");
-$deleteStmt->execute([$projectId]);
-
-// Rediriger vers add-project.php avec message de succès
-header('Location: add-project.php?success=deleted');
-exit;
-?>
+gr_flash('Projet « ' . $project['title'] . ' » supprimé.');
+gr_redirect('add-project.php');
